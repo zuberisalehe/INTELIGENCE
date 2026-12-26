@@ -433,7 +433,7 @@ function bindEvents() {
 
   dom.regionChips.forEach((chip) => {
     chip.addEventListener("click", () => {
-      const value = chip.getAttribute("data-region");
+      const value = chip.getAttribute("data-region"); if (value === "__other__") { dom.eneoInput.value = ""; syncChipHighlight(dom.regionChips, "data-region", ""); dom.eneoInput.focus(); return; }
       dom.eneoInput.value = value;
       syncChipHighlight(dom.regionChips, "data-region", value);
     });
