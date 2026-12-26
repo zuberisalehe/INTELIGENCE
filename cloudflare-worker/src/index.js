@@ -72,7 +72,7 @@ function parseModelJson(raw) {
   };
 }
 
-async function callGroq(env, model, zao, eneo, dalili) {
+async function callGroq(env, model, zao, eneo, dalili, language) {
   const baseUrl = (env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(
     /\/+$/,
     ""
@@ -89,7 +89,10 @@ async function callGroq(env, model, zao, eneo, dalili) {
       max_tokens: 450,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "system",
+          content: `${SYSTEM_PROMPT}\n\nRespond entirely in ${language === "en" ? "English" : "Kiswahili"}.`,
+        },
         {
           role: "user",
           content: `Chambua taarifa hizi za zao:\n<zao>${zao}</zao>\n<eneo>${eneo}</eneo>\n<dalili>${dalili}</dalili>`,
@@ -152,30 +155,31 @@ export default {
     const zao = collapseSpaces(body?.zao);
     const eneo = collapseSpaces(body?.eneo);
     const dalili = collapseSpaces(body?.dalili);
+    const language = body?.language === "en" ? "en" : "sw";
 
     if (zao.length < 2 || zao.length > 60) {
       return jsonResponse(
-        { detail: "Tafadhali chagua au andika jina la zao (herufi 2 hadi 60)." },
+        { detail: language === "en" ? "Please choose or enter a crop name (2 to 60 characters)." : "Tafadhali chagua au andika jina la zao (herufi 2 hadi 60)." },
         422,
         cors
       );
     }
     if (eneo.length < 2 || eneo.length > 60) {
       return jsonResponse(
-        { detail: "Tafadhali andika eneo lako la mkoa au wilaya (herufi 2 hadi 60)." },
+        { detail: language === "en" ? "Please enter your region or district (2 to 60 characters)." : "Tafadhali andika eneo lako la mkoa au wilaya (herufi 2 hadi 60)." },
         422,
         cors
       );
     }
     if (dalili.length < 10 || dalili.length > 1000) {
       return jsonResponse(
-        { detail: "Tafadhali elezea dalili kwa urefu wa kati ya herufi 10 na 1000." },
+        { detail: language === "en" ? "Please describe the symptoms using 10 to 1000 characters." : "Tafadhali elezea dalili kwa urefu wa kati ya herufi 10 na 1000." },
         422,
         cors
       );
     }
 
-    const cacheKeyInput = `${zao.toLowerCase()}|${eneo.toLowerCase()}|${dalili.toLowerCase()}`;
+    const cacheKeyInput = `${language}|${zao.toLowerCase()}|${eneo.toLowerCase()}|${dalili.toLowerCase()}`;
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(cacheKeyInput)
@@ -197,19 +201,41 @@ export default {
       models.push(env.GROQ_FALLBACK_MODEL);
     }
 
-    let advisory = null; let lastErrorStatus = null;
+    let advisory = null;
+    let lastErrorStatus = null;
     for (const model of models) {
       try {
-        advisory = await callGroq(env, model, zao, eneo, dalili);
+        advisory = await callGroq(env, model, zao, eneo, dalili, language);
         break;
       } catch (err) {
-        lastErrorStatus = Number.isInteger(err.status) ? err.status : null; console.error("Groq advisory request failed", { model, status: lastErrorStatus, errorType: err.name || "Error" }); if (err.status && err.status < 500 && err.status !== 429) break;
+        lastErrorStatus = Number.isInteger(err.status) ? err.status : null;
+        console.error("Groq advisory request failed", {
+          model,
+          status: lastErrorStatus,
+          errorType: err.name || "Error",
+        });
+        if (err.status && err.status < 500 && err.status !== 429) break;
       }
     }
 
     if (!advisory) {
+      const detail = language === "en"
+        ? lastErrorStatus === 401 || lastErrorStatus === 403
+          ? "The Groq key is invalid or lacks permission. Ask the administrator to check GROQ_API_KEY in Cloudflare."
+          : lastErrorStatus === 429
+            ? "The Groq usage limit has been reached. Please wait a moment and try again."
+            : lastErrorStatus === 400
+              ? "Groq rejected the AI request settings. Ask the administrator to check the Worker model and settings."
+              : "The AI service could not respond right now. Please try again shortly."
+        : lastErrorStatus === 401 || lastErrorStatus === 403
+          ? "Ufunguo wa Groq haukubaliki au hauna ruhusa. Msimamizi aangalie GROQ_API_KEY kwenye Cloudflare."
+          : lastErrorStatus === 429
+            ? "Kikomo cha matumizi cha Groq kimefikiwa. Tafadhali subiri kidogo kisha ujaribu tena."
+            : lastErrorStatus === 400
+              ? "Groq imekataa mipangilio ya ombi la AI. Msimamizi aangalie modeli na mipangilio ya Worker."
+              : "Huduma ya AI haikujibu kwa sasa. Tafadhali jaribu tena baada ya muda mfupi.";
       return jsonResponse(
-        { detail: lastErrorStatus === 401 || lastErrorStatus === 403 ? "Ufunguo wa Groq haukubaliki au hauna ruhusa. Msimamizi aangalie GROQ_API_KEY kwenye Cloudflare." : lastErrorStatus === 429 ? "Kikomo cha matumizi cha Groq kimefikiwa. Tafadhali subiri kidogo kisha ujaribu tena." : lastErrorStatus === 400 ? "Groq imekataa mipangilio ya ombi la AI. Msimamizi aangalie modeli na mipangilio ya Worker." : "Huduma ya AI haikujibu kwa sasa. Tafadhali jaribu tena baada ya muda mfupi." },
+        { detail },
         502,
         cors
       );

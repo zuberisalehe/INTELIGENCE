@@ -94,6 +94,27 @@ body {
   color: rgba(255, 255, 255, 0.9);
 }
 
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.language-picker select {
+  min-height: 40px;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;

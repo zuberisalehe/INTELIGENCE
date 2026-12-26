@@ -3,11 +3,57 @@ import { FIREBASE_CONFIG, resolveApiBaseUrl } from "./config.js";
 const API_BASE_URL = resolveApiBaseUrl();
 const LOCAL_HISTORY_KEY = "smart_crop_advisor_history_v1";
 const LOCAL_REGION_KEY = "smart_crop_advisor_last_eneo";
+const LANGUAGE_KEY = "smart_crop_advisor_language_v1";
 const MIN_SYMPTOMS = 10;
 const MAX_SYMPTOMS = 1000;
 const REQUEST_TIMEOUT_MS = 65000; // Covers Render Free cold wake-up + Groq inference
+const COPY = {
+  sw: {
+    language: "Lugha", subtitle: "Mshauri wa haraka wa dalili za mazao (Kiswahili)",
+    formTitle: "Elezea Hali ya Zao Lako", helper: "Chagua zao, andika eneo lako, kisha elezea dalili unazoziona shambani ili upate mwongozo wa awali.",
+    cropLabel: "1. Chagua au Andika Zao", otherCrop: "+ Zao Lingine", cropPlaceholder: "Mfano: Mahindi, Vitunguu, Kabichi...",
+    regionLabel: "2. Eneo (Mkoa au Wilaya)", otherRegion: "+ Mkoa Mwingine", regionPlaceholder: "Mfano: Arusha, Moshi Vijijini, Lushoto...",
+    symptomLabel: "3. Elezea Dalili Unazoziona", symptomHint: "Gusa dalili hapa chini kuongeza haraka, kisha ongeza maelezo zaidi ukipenda:",
+    symptomOptions: ["+ Majani njano", "+ Madoa ya kahawia", "+ Mimea inanyauka", "+ Wadudu / Funza", "+ Kuoza shina/matunda"],
+    symptomPlaceholder: "Mfano: Majani ya chini yanageuka njano na yana madoa ya kahawia tangu wiki iliyopita...",
+    minHint: "Angalau herufi 10 zinahitajika", addChars: n => `Ongeza herufi ${n} zaidi`, tooMany: n => `Imepita kikomo kwa herufi ${n}`, enough: "✓ Maelezo yanatosha kutuma", count: n => `${n} / 1000`,
+    invalidCrop: "Tafadhali chagua au andika jina la zao (angalau herufi 2).", invalidRegion: "Tafadhali andika eneo lako la mkoa au wilaya (angalau herufi 2).", invalidSymptoms: "Tafadhali elezea dalili kwa urefu wa kati ya herufi 10 na 1000.",
+    submit: "Pata Ushauri Sasa", submitting: "Inatuma Ombi...", loading: "Tunachambua dalili za zao lako...", wait: "Tafadhali subiri sekunde chache.", waking: "Seva inaamka kutoka mapumziko...", wakingDetail: "Ombi la kwanza linaweza kuchukua sekunde 20–50. Tafadhali subiri kidogo.",
+    apiError: "Imeshindikana Kupata Majibu", retry: "Jaribu Tena", timeout: "Mtandao au seva imechukua muda mrefu kujibu. Tafadhali bonyeza 'Jaribu Tena'.", network: "Tatizo la mtandao limetokea. Hakikisha una intaneti kisha jaribu tena.",
+    preliminary: "Mwongozo wa Awali (Si kipimo cha maabara)", diagnosis: "1. Utambuzi wa Awali", steps: "2. Hatua za Kuchukua", warning: "⚠ Tahadhari Muhimu", copy: "Nakili Ushauri", newQuestion: "Uliza Swali Jingine", copied: "Ushauri umenakiliwa!", copyHelp: "Tumia kitufe cha kunakili cha simu yako.",
+    quick: "Jibu la Haraka", fresh: "Ushauri Mpya", footer: "Smart Crop Advisor v2.0 • Mwongozo huu ni wa awali pekee. Daima thibitisha na Afisa Ugani wako kabla ya kutumia viuatilifu vikali.",
+    symptomEnglish: ["Leaves are turning yellow", "Brown or black spots on leaves", "Plants are wilting", "Insects or worms", "Stem or fruit rot"],
+  },
+  en: {
+    language: "Language", subtitle: "Quick crop symptom guidance in Swahili and English",
+    formTitle: "Describe Your Crop", helper: "Choose a crop, enter your location, then describe the symptoms you see in the field for initial guidance.",
+    cropLabel: "1. Choose or Enter a Crop", otherCrop: "+ Other Crop", cropPlaceholder: "Example: maize, onions, cabbage...",
+    regionLabel: "2. Location (Region or District)", otherRegion: "+ Other Region", regionPlaceholder: "Example: Arusha, Moshi Rural, Lushoto...",
+    symptomLabel: "3. Describe the Symptoms", symptomHint: "Tap a symptom below to add it, then include more details if you like:",
+    symptomOptions: ["+ Yellow leaves", "+ Brown spots", "+ Wilting plants", "+ Insects / worms", "+ Stem or fruit rot"],
+    symptomPlaceholder: "Example: Lower leaves have turned yellow with brown spots since last week...",
+    minHint: "At least 10 characters are required", addChars: n => `Add ${n} more characters`, tooMany: n => `${n} characters over the limit`, enough: "✓ Description is ready to submit", count: n => `${n} / 1000`,
+    invalidCrop: "Please choose or enter a crop name (at least 2 characters).", invalidRegion: "Please enter your region or district (at least 2 characters).", invalidSymptoms: "Please describe symptoms using 10 to 1000 characters.",
+    submit: "Get Advice", submitting: "Sending request...", loading: "Analyzing your crop symptoms...", wait: "Please wait a few seconds.", waking: "The service is waking up...", wakingDetail: "The first request may take 20–50 seconds. Please wait.",
+    apiError: "Could Not Get Advice", retry: "Try Again", timeout: "The network or service took too long. Please select 'Try Again'.", network: "A network problem occurred. Check your connection and try again.",
+    preliminary: "Initial Guidance (Not a laboratory diagnosis)", diagnosis: "1. Initial Assessment", steps: "2. Recommended Actions", warning: "⚠ Important Caution", copy: "Copy Advice", newQuestion: "Ask Another Question", copied: "Advice copied!", copyHelp: "Use your device's copy button.",
+    quick: "Quick Answer", fresh: "New Advice", footer: "Smart Crop Advisor v2.0 • This is initial guidance only. Always check with your local extension officer before using strong pesticides.",
+    symptomEnglish: ["Leaves are turning yellow", "Brown or black spots on leaves", "Plants are wilting", "Insects or worms", "Stem or fruit rot"],
+  },
+};
+let currentLanguage = "sw";
+try {
+  currentLanguage = localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "sw";
+} catch {
+  // Keep Swahili as the default if browser storage is unavailable.
+}
+
+function languageText() {
+  return COPY[currentLanguage];
+}
 
 const dom = {
+  languageSelect: document.getElementById("language-select"),
   form: document.getElementById("symptom-form"),
   zaoInput: document.getElementById("zao"),
   eneoInput: document.getElementById("eneo"),
@@ -40,6 +86,58 @@ const dom = {
   historyList: document.getElementById("history-list"),
   historyModeBadge: document.getElementById("history-mode-badge"),
 };
+
+function applyLanguage(language) {
+  currentLanguage = language === "en" ? "en" : "sw";
+  const t = languageText();
+  document.documentElement.lang = currentLanguage;
+  if (dom.languageSelect) dom.languageSelect.value = currentLanguage;
+  const setText = (selector, value) => {
+    const element = document.querySelector(selector);
+    if (element) element.textContent = value;
+  };
+  const setLabel = (id, value) => {
+    const label = document.querySelector(`label[for="${id}"]`);
+    if (label?.firstChild) label.firstChild.textContent = `${value} `;
+  };
+
+  setText(".language-label-text", t.language);
+  setText(".brand-subtitle", t.subtitle);
+  setText(".card-head h2", t.formTitle);
+  setText(".card-head .helper-text", t.helper);
+  setLabel("zao", t.cropLabel);
+  setLabel("eneo", t.regionLabel);
+  setLabel("dalili", t.symptomLabel);
+  setText(".sub-hint", t.symptomHint);
+  dom.cropChips.forEach((chip) => {
+    if (chip.getAttribute("data-crop") === "__other__") chip.textContent = t.otherCrop;
+  });
+  dom.regionChips.forEach((chip) => {
+    if (chip.getAttribute("data-region") === "__other__") chip.textContent = t.otherRegion;
+  });
+  dom.symptomChips.forEach((chip, index) => {
+    chip.textContent = t.symptomOptions[index] || chip.textContent;
+  });
+  dom.zaoInput.placeholder = t.cropPlaceholder;
+  dom.eneoInput.placeholder = t.regionPlaceholder;
+  dom.daliliInput.placeholder = t.symptomPlaceholder;
+  setText("#submit-btn-text", t.submit);
+  setText("#loading-title", t.loading);
+  setText("#loading-subtitle", t.wait);
+  setText("#api-error-card h3", t.apiError);
+  setText("#retry-btn", t.retry);
+  setText(".badge-preliminary", t.preliminary);
+  const answerHeadings = document.querySelectorAll(".answer-section h3");
+  if (answerHeadings[0]) answerHeadings[0].textContent = t.diagnosis;
+  if (answerHeadings[1]) answerHeadings[1].textContent = t.steps;
+  setText(".warning-box h3", t.warning);
+  setText("#copy-btn", t.copy);
+  setText("#new-question-btn", t.newQuestion);
+  setText("#copy-feedback", t.copied);
+  const footer = document.querySelector(".app-footer p");
+  if (footer) footer.textContent = t.footer;
+  updateCharacterCounter();
+}
 
 let firestoreCtx = null;
 let lastValidPayload = null;
@@ -252,40 +350,40 @@ function syncChipHighlight(chips, attribute, currentValue) {
 }
 
 function updateCharacterCounter() {
+  const t = languageText();
   const len = collapseSpaces(dom.daliliInput.value).length;
-  dom.charCount.textContent = `${len} / ${MAX_SYMPTOMS}`;
+  dom.charCount.textContent = t.count(len);
   dom.charHint.classList.remove("valid", "invalid");
 
   if (len === 0) {
-    dom.charHint.textContent = "Angalau herufi 10 zinahitajika";
+    dom.charHint.textContent = t.minHint;
   } else if (len < MIN_SYMPTOMS) {
-    dom.charHint.textContent = `Ongeza herufi ${MIN_SYMPTOMS - len} zaidi`;
+    dom.charHint.textContent = t.addChars(MIN_SYMPTOMS - len);
     dom.charHint.classList.add("invalid");
   } else if (len > MAX_SYMPTOMS) {
-    dom.charHint.textContent = `Imepita kikomo kwa herufi ${len - MAX_SYMPTOMS}`;
+    dom.charHint.textContent = t.tooMany(len - MAX_SYMPTOMS);
     dom.charHint.classList.add("invalid");
   } else {
-    dom.charHint.textContent = "✓ Maelezo yanatosha kutuma";
+    dom.charHint.textContent = t.enough;
     dom.charHint.classList.add("valid");
   }
 }
 
 function validateForm() {
+  const t = languageText();
   const zao = collapseSpaces(dom.zaoInput.value);
   const eneo = collapseSpaces(dom.eneoInput.value);
   const dalili = collapseSpaces(dom.daliliInput.value);
 
   const errors = [];
   if (zao.length < 2 || zao.length > 60) {
-    errors.push("Tafadhali chagua au andika jina la zao (angalau herufi 2).");
+    errors.push(t.invalidCrop);
   }
   if (eneo.length < 2 || eneo.length > 60) {
-    errors.push("Tafadhali andika eneo lako la mkoa au wilaya (angalau herufi 2).");
+    errors.push(t.invalidRegion);
   }
   if (dalili.length < MIN_SYMPTOMS || dalili.length > MAX_SYMPTOMS) {
-    errors.push(
-      `Tafadhali elezea dalili kwa urefu wa kati ya herufi ${MIN_SYMPTOMS} na ${MAX_SYMPTOMS}.`
-    );
+    errors.push(t.invalidSymptoms);
   }
 
   if (errors.length > 0) {
@@ -336,27 +434,26 @@ function renderAdvisory(record, sourceLabel = "") {
 }
 
 function setSubmittingState(isSubmitting) {
+  const t = languageText();
   dom.submitBtn.disabled = isSubmitting;
-  dom.submitBtnText.textContent = isSubmitting
-    ? "Inatuma Ombi..."
-    : "Pata Ushauri Sasa";
+  dom.submitBtnText.textContent = isSubmitting ? t.submitting : t.submit;
 }
 
 async function submitAdvisory(payload) {
+  const t = languageText();
   lastValidPayload = payload;
   setSubmittingState(true);
   dom.apiErrorCard.classList.add("hidden");
   dom.answerCard.classList.add("hidden");
   dom.loadingCard.classList.remove("hidden");
-  dom.loadingTitle.textContent = "Tunachambua dalili za zao lako...";
-  dom.loadingSubtitle.textContent = "Tafadhali subiri sekunde chache.";
+  dom.loadingTitle.textContent = t.loading;
+  dom.loadingSubtitle.textContent = t.wait;
   dom.loadingCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-  // Reassure farmer if Render Free container is waking up from sleep.
+  // Show a wait hint for slower first requests.
   const coldStartNoticeTimer = setTimeout(() => {
-    dom.loadingTitle.textContent = "Seva inaamka kutoka mapumziko...";
-    dom.loadingSubtitle.textContent =
-      "Ombi la kwanza linaweza kuchukua sekunde 20–50. Tafadhali subiri kidogo.";
+    dom.loadingTitle.textContent = t.waking;
+    dom.loadingSubtitle.textContent = t.wakingDetail;
   }, 4500);
 
   const controller = new AbortController();
@@ -366,7 +463,7 @@ async function submitAdvisory(payload) {
     const res = await fetch(`${API_BASE_URL}/advise`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, language: currentLanguage }),
       signal: controller.signal,
     });
 
@@ -387,7 +484,7 @@ async function submitAdvisory(payload) {
     }
 
     const cacheStatus = res.headers.get("X-Cache");
-    const sourceBadge = cacheStatus === "HIT" ? "Jibu la Haraka" : "Ushauri Mpya";
+    const sourceBadge = cacheStatus === "HIT" ? t.quick : t.fresh;
 
     const fullRecord = {
       ...payload,
@@ -403,9 +500,7 @@ async function submitAdvisory(payload) {
     await loadRecentHistory();
   } catch (err) {
     const isAbort = err && err.name === "AbortError";
-    dom.apiErrorMessage.textContent = isAbort
-      ? "Mtandao au seva imechukua muda mrefu kujibu. Tafadhali bonyeza 'Jaribu Tena'."
-      : err.message || "Tatizo la mtandao limetokea. Hakikisha una intaneti kisha jaribu tena.";
+    dom.apiErrorMessage.textContent = isAbort ? t.timeout : err.message || t.network;
     dom.apiErrorCard.classList.remove("hidden");
   } finally {
     clearTimeout(coldStartNoticeTimer);
@@ -433,15 +528,24 @@ function bindEvents() {
 
   dom.regionChips.forEach((chip) => {
     chip.addEventListener("click", () => {
-      const value = chip.getAttribute("data-region"); if (value === "__other__") { dom.eneoInput.value = ""; syncChipHighlight(dom.regionChips, "data-region", ""); dom.eneoInput.focus(); return; }
-      dom.eneoInput.value = value;
-      syncChipHighlight(dom.regionChips, "data-region", value);
+      const value = chip.getAttribute("data-region");
+      if (value === "__other__") {
+        dom.eneoInput.value = "";
+        syncChipHighlight(dom.regionChips, "data-region", "");
+        dom.eneoInput.focus();
+      } else {
+        dom.eneoInput.value = value;
+        syncChipHighlight(dom.regionChips, "data-region", value);
+      }
     });
   });
 
   dom.symptomChips.forEach((chip) => {
     chip.addEventListener("click", () => {
-      const phrase = chip.getAttribute("data-symptom");
+      const index = Array.from(dom.symptomChips).indexOf(chip);
+      const phrase = currentLanguage === "en"
+        ? COPY.en.symptomEnglish[index]
+        : chip.getAttribute("data-symptom");
       const current = collapseSpaces(dom.daliliInput.value);
       if (!current.toLowerCase().includes(phrase.toLowerCase())) {
         dom.daliliInput.value = current ? `${current}. ${phrase}.` : `${phrase}.`;
@@ -469,6 +573,15 @@ function bindEvents() {
     }
   });
 
+  dom.languageSelect?.addEventListener("change", () => {
+    try {
+      localStorage.setItem(LANGUAGE_KEY, dom.languageSelect.value);
+    } catch {
+      // The current page still changes language when storage is unavailable.
+    }
+    applyLanguage(dom.languageSelect.value);
+  });
+
   dom.retryBtn.addEventListener("click", () => {
     if (lastValidPayload) {
       submitAdvisory(lastValidPayload);
@@ -477,21 +590,22 @@ function bindEvents() {
 
   dom.copyBtn.addEventListener("click", async () => {
     if (!latestRenderedRecord) return;
+    const t = languageText();
     const lines = [
       `Smart Crop Advisor — ${latestRenderedRecord.zao} (${latestRenderedRecord.eneo})`,
       "",
-      `UTAMBUZI WA AWALI:\n${latestRenderedRecord.utambuzi_wa_awali}`,
+      `${currentLanguage === "en" ? "INITIAL ASSESSMENT" : "UTAMBUZI WA AWALI"}:\n${latestRenderedRecord.utambuzi_wa_awali}`,
       "",
-      "HATUA ZA KUCHUKUA:",
+      `${currentLanguage === "en" ? "RECOMMENDED ACTIONS" : "HATUA ZA KUCHUKUA"}:`,
       ...latestRenderedRecord.hatua_za_kuchukua.map((s, i) => `${i + 1}. ${s}`),
       "",
-      `TAHADHARI:\n${latestRenderedRecord.tahadhari}`,
+      `${currentLanguage === "en" ? "CAUTION" : "TAHADHARI"}:\n${latestRenderedRecord.tahadhari}`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
       dom.copyFeedback.classList.remove("hidden");
     } catch {
-      dom.copyFeedback.textContent = "Tumia kitufe cha kunakili cha simu yako.";
+      dom.copyFeedback.textContent = t.copyHelp;
       dom.copyFeedback.classList.remove("hidden");
     }
   });
@@ -517,6 +631,7 @@ async function bootstrap() {
   }
 
   bindEvents();
+  applyLanguage(currentLanguage);
   updateCharacterCounter();
   warmUpBackend();
   await initHistoryBackend();

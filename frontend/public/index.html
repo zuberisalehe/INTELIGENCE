@@ -21,6 +21,13 @@
           <p class="brand-subtitle">Mshauri wa haraka wa dalili za mazao (Kiswahili)</p>
         </div>
       </div>
+      <label class="language-picker" for="language-select">
+        <span class="language-label-text">Lugha</span>
+        <select id="language-select" aria-label="Lugha / Language">
+          <option value="sw">Kiswahili</option>
+          <option value="en">English</option>
+        </select>
+      </label>
       <div id="server-status" class="status-pill status-checking hidden" role="status" aria-live="polite" aria-hidden="true">
         <span class="status-dot" aria-hidden="true"></span>
         <span id="server-status-text">Inaunganisha na seva...</span>
@@ -73,7 +80,8 @@
               <button type="button" class="chip" data-region="Morogoro">Morogoro</button>
               <button type="button" class="chip" data-region="Kilimanjaro">Kilimanjaro</button>
               <button type="button" class="chip" data-region="Iringa">Iringa</button>
-              <button type="button" class="chip" data-region="Mwanza">Mwanza</button> <button type="button" class="chip chip-outline" data-region="__other__">+ Mkoa Mwingine</button>
+              <button type="button" class="chip" data-region="Mwanza">Mwanza</button>
+              <button type="button" class="chip chip-outline" data-region="__other__">+ Mkoa Mwingine</button>
             </div>
             <input
               id="eneo"
