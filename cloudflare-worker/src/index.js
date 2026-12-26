@@ -197,19 +197,19 @@ export default {
       models.push(env.GROQ_FALLBACK_MODEL);
     }
 
-    let advisory = null;
+    let advisory = null; let lastErrorStatus = null;
     for (const model of models) {
       try {
         advisory = await callGroq(env, model, zao, eneo, dalili);
         break;
       } catch (err) {
-        if (err.status && err.status < 500 && err.status !== 429) break;
+        lastErrorStatus = Number.isInteger(err.status) ? err.status : null; console.error("Groq advisory request failed", { model, status: lastErrorStatus, errorType: err.name || "Error" }); if (err.status && err.status < 500 && err.status !== 429) break;
       }
     }
 
     if (!advisory) {
       return jsonResponse(
-        { detail: "Imeshindikana kupata ushauri kwa sasa. Tafadhali jaribu tena." },
+        { detail: lastErrorStatus === 401 || lastErrorStatus === 403 ? "Ufunguo wa Groq haukubaliki au hauna ruhusa. Msimamizi aangalie GROQ_API_KEY kwenye Cloudflare." : lastErrorStatus === 429 ? "Kikomo cha matumizi cha Groq kimefikiwa. Tafadhali subiri kidogo kisha ujaribu tena." : lastErrorStatus === 400 ? "Groq imekataa mipangilio ya ombi la AI. Msimamizi aangalie modeli na mipangilio ya Worker." : "Huduma ya AI haikujibu kwa sasa. Tafadhali jaribu tena baada ya muda mfupi." },
         502,
         cors
       );
