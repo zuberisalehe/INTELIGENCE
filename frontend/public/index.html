@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1B5E20" />
+  <meta
+    name="description"
+    content="Smart Crop Advisor — Pata ushauri wa awali wa dalili za mazao kwa Kiswahili rahisi haraka na bure."
+  />
+  <title>Smart Crop Advisor — Mshauri wa Mazao</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🌱</span>
+        <div>
+          <h1>Smart Crop Advisor</h1>
+          <p class="brand-subtitle">Mshauri wa haraka wa dalili za mazao (Kiswahili)</p>
+        </div>
+      </div>
+      <div id="server-status" class="status-pill status-checking" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="server-status-text">Inaunganisha na seva...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left / Primary Column: Guided Form + Active Advice -->
+    <section class="primary-column" aria-label="Fomu ya kuuliza ushauri">
+      <div class="card form-card">
+        <div class="card-head">
+          <h2>Elezea Hali ya Zao Lako</h2>
+          <p class="helper-text">
+            Chagua zao, andika eneo lako, kisha elezea dalili unazoziona shambani ili upate mwongozo wa awali.
+          </p>
+        </div>
+
+        <form id="symptom-form" novalidate>
+          <!-- Field 1: Zao -->
+          <div class="field-group">
+            <label for="zao">1. Chagua au Andika Zao <span class="required">*</span></label>
+            <div class="chip-row" id="crop-chips" role="group" aria-label="Mazao maarufu">
+              <button type="button" class="chip" data-crop="Mahindi">Mahindi</button>
+              <button type="button" class="chip" data-crop="Nyanya">Nyanya</button>
+              <button type="button" class="chip" data-crop="Maharage">Maharage</button>
+              <button type="button" class="chip" data-crop="Kahawa">Kahawa</button>
+              <button type="button" class="chip" data-crop="Ndizi">Ndizi</button>
+              <button type="button" class="chip" data-crop="Mpunga">Mpunga</button>
+              <button type="button" class="chip chip-outline" data-crop="__other__">+ Zao Lingine</button>
+            </div>
+            <input
+              id="zao"
+              name="zao"
+              type="text"
+              autocomplete="off"
+              minlength="2"
+              maxlength="60"
+              placeholder="Mfano: Mahindi, Vitunguu, Kabichi..."
+              required
+            />
+          </div>
+
+          <!-- Field 2: Eneo -->
+          <div class="field-group">
+            <label for="eneo">2. Eneo (Mkoa au Wilaya) <span class="required">*</span></label>
+            <div class="chip-row" id="region-chips" role="group" aria-label="Mikoa maarufu">
+              <button type="button" class="chip" data-region="Arusha">Arusha</button>
+              <button type="button" class="chip" data-region="Mbeya">Mbeya</button>
+              <button type="button" class="chip" data-region="Morogoro">Morogoro</button>
+              <button type="button" class="chip" data-region="Kilimanjaro">Kilimanjaro</button>
+              <button type="button" class="chip" data-region="Iringa">Iringa</button>
+              <button type="button" class="chip" data-region="Mwanza">Mwanza</button>
+            </div>
+            <input
+              id="eneo"
+              name="eneo"
+              type="text"
+              list="tanzania-regions"
+              autocomplete="address-level1"
+              minlength="2"
+              maxlength="60"
+              placeholder="Mfano: Arusha, Moshi Vijijini, Lushoto..."
+              required
+            />
+            <datalist id="tanzania-regions">
+              <option value="Arusha"></option>
+              <option value="Dodoma"></option>
+              <option value="Geita"></option>
+              <option value="Iringa"></option>
+              <option value="Kagera"></option>
+              <option value="Katavi"></option>
+              <option value="Kigoma"></option>
+              <option value="Kilimanjaro"></option>
+              <option value="Lindi"></option>
+              <option value="Manyara"></option>
+              <option value="Mara"></option>
+              <option value="Mbeya"></option>
+              <option value="Morogoro"></option>
+              <option value="Mtwara"></option>
+              <option value="Mwanza"></option>
+              <option value="Njombe"></option>
+              <option value="Pwani"></option>
+              <option value="Rukwa"></option>
+              <option value="Ruvuma"></option>
+              <option value="Shinyanga"></option>
+              <option value="Simiyu"></option>
+              <option value="Singida"></option>
+              <option value="Songwe"></option>
+              <option value="Tabora"></option>
+              <option value="Tanga"></option>
+            </datalist>
+          </div>
+
+          <!-- Field 3: Dalili -->
+          <div class="field-group">
+            <label for="dalili">3. Elezea Dalili Unazoziona <span class="required">*</span></label>
+            <p class="sub-hint">Gusa dalili hapa chini kuongeza haraka, kisha ongeza maelezo zaidi ukipenda:</p>
+            <div class="chip-row" id="symptom-chips" role="group" aria-label="Dalili za haraka">
+              <button type="button" class="chip chip-soft" data-symptom="Majani yanageuka njano">
+                + Majani njano
+              </button>
+              <button type="button" class="chip chip-soft" data-symptom="Kuna madoa ya kahawia au meusi kwenye majani">
+                + Madoa ya kahawia
+              </button>
+              <button type="button" class="chip chip-soft" data-symptom="Mimea inanyauka licha ya kuwepo unyevu">
+                + Mimea inanyauka
+              </button>
+              <button type="button" class="chip chip-soft" data-symptom="Kuna wadudu au funza wanaotafuna majani">
+                + Wadudu / Funza
+              </button>
+              <button type="button" class="chip chip-soft" data-symptom="Shina au matunda yanaanza kuoza">
+                + Kuoza shina/matunda
+              </button>
+            </div>
+
+            <textarea
+              id="dalili"
+              name="dalili"
+              rows="4"
+              minlength="10"
+              maxlength="1000"
+              placeholder="Mfano: Majani ya chini yanageuka njano na yana madoa ya kahawia tangu wiki iliyopita..."
+              required
+            ></textarea>
+
+            <div class="counter-row">
+              <span id="char-hint" class="char-hint">Angalau herufi 10 zinahitajika</span>
+              <span id="char-count" class="char-count">0 / 1000</span>
+            </div>
+          </div>
+
+          <div id="form-error" class="alert alert-error hidden" role="alert"></div>
+
+          <button id="submit-btn" type="submit" class="btn btn-primary btn-block">
+            <span id="submit-btn-text">Pata Ushauri Sasa</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Loading Skeleton (FR-6) -->
+      <div id="loading-card" class="card loading-card hidden" role="status" aria-live="polite">
+        <div class="loading-spinner-row">
+          <span class="spinner" aria-hidden="true"></span>
+          <div>
+            <strong id="loading-title">Tunachambua dalili za zao lako...</strong>
+            <p id="loading-subtitle" class="helper-text">Tafadhali subiri sekunde chache.</p>
+          </div>
+        </div>
+        <div class="skeleton-line skeleton-lg"></div>
+        <div class="skeleton-line"></div>
+        <div class="skeleton-line skeleton-sm"></div>
+      </div>
+
+      <!-- Error / Retry Banner (FR-6) -->
+      <div id="api-error-card" class="card error-card hidden" role="alert">
+        <h3>Imeshindikana Kupata Majibu</h3>
+        <p id="api-error-message"></p>
+        <button id="retry-btn" type="button" class="btn btn-secondary">Jaribu Tena</button>
+      </div>
+
+      <!-- Structured Swahili Answer Card (FR-4) -->
+      <article id="answer-card" class="card answer-card hidden" aria-live="polite">
+        <div class="answer-header">
+          <div>
+            <span class="badge-preliminary">Mwongozo wa Awali (Si kipimo cha maabara)</span>
+            <h2 id="answer-context">Ushauri wa Zao</h2>
+          </div>
+          <span id="answer-source-badge" class="badge-source hidden"></span>
+        </div>
+
+        <section class="answer-section">
+          <h3>1. Utambuzi wa Awali</h3>
+          <p id="ans-utambuzi" class="answer-lead"></p>
+        </section>
+
+        <section class="answer-section">
+          <h3>2. Hatua za Kuchukua</h3>
+          <ul id="ans-hatua" class="action-checklist"></ul>
+        </section>
+
+        <section class="warning-box">
+          <h3>⚠ Tahadhari Muhimu</h3>
+          <p id="ans-tahadhari"></p>
+        </section>
+
+        <div class="answer-actions">
+          <button id="copy-btn" type="button" class="btn btn-outline">Nakili Ushauri</button>
+          <button id="new-question-btn" type="button" class="btn btn-secondary">Uliza Swali Jingine</button>
+        </div>
+        <p id="copy-feedback" class="copy-feedback hidden" role="status">Ushauri umenakiliwa!</p>
+      </article>
+    </section>
+
+    <!-- Right / Secondary Column: Recent Consultations (FR-5) -->
+    <aside class="history-column" aria-label="Historia ya ushauri wa hivi karibuni">
+      <div class="card history-card">
+        <div class="history-head">
+          <div>
+            <h2>Historia ya Ushauri</h2>
+            <p class="helper-text">Maswali 10 ya mwisho (bila kutumia AI tena)</p>
+          </div>
+          <span id="history-mode-badge" class="badge-muted">Hifadhi</span>
+        </div>
+
+        <div id="history-list" class="history-list">
+          <p class="empty-history">Bado hakuna ushauri uliohifadhiwa.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>
+        Smart Crop Advisor v2.0 • Mwongozo huu ni wa awali pekee. Daima thibitisha na
+        <strong>Afisa Ugani</strong> wako kabla ya kutumia viuatilifu vikali.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
