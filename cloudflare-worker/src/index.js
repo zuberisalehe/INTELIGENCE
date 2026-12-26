@@ -86,7 +86,7 @@ async function callGroq(env, model, zao, eneo, dalili, language) {
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_tokens: 450,
+      max_completion_tokens: 450,
       response_format: { type: "json_object" },
       messages: [
         {
