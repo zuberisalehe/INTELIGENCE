@@ -86,7 +86,7 @@ async function callGroq(env, model, zao, eneo, dalili, language) {
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_completion_tokens: 450,
+      max_completion_tokens: 1024,
       response_format: { type: "json_object" },
       messages: [
         {
@@ -102,8 +102,12 @@ async function callGroq(env, model, zao, eneo, dalili, language) {
   });
 
   if (!res.ok) {
-    const err = new Error(`Groq HTTP ${res.status}`);
+    const responseBody = await res.json().catch(() => ({}));
+    const providerError = responseBody?.error || {};
+    const err = new Error(`AI provider HTTP ${res.status}`);
     err.status = res.status;
+    err.providerCode = providerError.code || providerError.type || null;
+    err.providerMessage = String(providerError.message || "").slice(0, 500);
     throw err;
   }
   const data = await res.json();
@@ -213,8 +217,10 @@ export default {
           model,
           status: lastErrorStatus,
           errorType: err.name || "Error",
+          providerCode: err.providerCode || null,
+          providerMessage: err.providerMessage || null,
         });
-        if (err.status && err.status < 500 && err.status !== 429) break;
+        if (err.status && err.status < 500 && err.status !== 429 && err.status !== 400) break;
       }
     }
 
@@ -225,14 +231,14 @@ export default {
           : lastErrorStatus === 429
             ? "The Groq usage limit has been reached. Please wait a moment and try again."
             : lastErrorStatus === 400
-              ? "Groq rejected the AI request settings. Ask the administrator to check the Worker model and settings."
+              ? "We could not get advice right now. Please try again shortly."
               : "The AI service could not respond right now. Please try again shortly."
         : lastErrorStatus === 401 || lastErrorStatus === 403
           ? "Ufunguo wa Groq haukubaliki au hauna ruhusa. Msimamizi aangalie GROQ_API_KEY kwenye Cloudflare."
           : lastErrorStatus === 429
             ? "Kikomo cha matumizi cha Groq kimefikiwa. Tafadhali subiri kidogo kisha ujaribu tena."
             : lastErrorStatus === 400
-              ? "Groq imekataa mipangilio ya ombi la AI. Msimamizi aangalie modeli na mipangilio ya Worker."
+              ? "Hatukuweza kupata ushauri kwa sasa. Tafadhali jaribu tena baada ya muda mfupi."
               : "Huduma ya AI haikujibu kwa sasa. Tafadhali jaribu tena baada ya muda mfupi.";
       return jsonResponse(
         { detail },
