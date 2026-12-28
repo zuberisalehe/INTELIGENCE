@@ -70,15 +70,14 @@ body {
   gap: 12px;
 }
 
-.brand-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
+.brand-logo {
+  display: block;
+  width: 70px;
+  height: 82px;
+  object-fit: contain;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 1.4rem;
+  background: #f1f0ea;
+  padding: 3px;
   flex-shrink: 0;
 }
 
